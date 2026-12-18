@@ -21,8 +21,32 @@ console.log("PASS "+pages.length+" HTML pages, "+verified+" internal links/asset
 
 const home=fs.readFileSync("index.html","utf8");
 assert(home.includes('class="flip-grid"'),"Cover-card homepage missing");
-assert((home.match(/data-flip-card/g)||[]).length>0||home.includes("archive-empty-link"),"Homepage must show current covers or archival navigation");
-assert(home.includes("data-flip-close")&&home.includes("Read full article"),"Missing mobile preview controls");
+// A current edition needs working controls on every card. An archived-only
+// edition intentionally has no cards; require both archive links instead.
+function verifyCoverCollection(html){
+ const cards=[...html.matchAll(/<article\b[^>]*\bdata-flip-card(?=\s|>)[^>]*>[\s\S]*?<\/article>/g)];
+ if(cards.length){
+  for(const [card] of cards){
+   assert(card.includes("data-flip-trigger")&&card.includes("data-flip-close")&&card.includes("Read full article"),"Missing mobile preview controls");
+  }
+  assert(!html.includes('class="archive-empty-link"'),"Current covers must not show empty-edition fallback");
+ }else{
+  assert(html.includes('class="archive-empty-link"'),"Homepage must show current covers or archival navigation");
+  assert(html.includes('href="./archive/"')&&html.includes('href="./deep-archive/"'),"Empty edition must link to both archive shelves");
+ }
+}
+verifyCoverCollection(home);
+
+// Regression coverage for both states, including a genuinely broken card.
+const activeFixture='<article data-flip-card><a data-flip-trigger>Preview</a><a>Read full article</a><button data-flip-close>Close</button></article>';
+const emptyFixture='<div class="archive-empty-link"><a href="./archive/">Archive</a><a href="./deep-archive/">Deep Archive</a></div>';
+verifyCoverCollection(activeFixture);
+verifyCoverCollection(emptyFixture);
+assert.throws(()=>verifyCoverCollection(activeFixture.replace("data-flip-close","")),/Missing mobile preview controls/);
+assert.throws(()=>verifyCoverCollection(activeFixture+activeFixture.replace("data-flip-close","")),/Missing mobile preview controls/);
+assert.throws(()=>verifyCoverCollection(emptyFixture.replace('href="./deep-archive/"',"")),/Empty edition must link/);
+assert.throws(()=>verifyCoverCollection(""),/Homepage must show/);
+console.log("PASS current and archived-only homepage preview controls.");
 
 const notFound=fs.readFileSync("404.html","utf8");
 assert(notFound.includes('href="/"'),"404 must link to custom-domain homepage");
