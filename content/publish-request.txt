@@ -4,3 +4,4 @@ Civora newsroom publication request
 2026-11-10: Re-synchronize two corrected reference links in the published article sources.
 Change this file to request an immediate GitHub Actions publication sync when needed.
 2026-11-11: Synchronize updated topic-filter UI and static Reading Room pages for 21 editorial topics.
+2026-12-17: Rebuild the archived edition and verify publication after repairing homepage validation.
