@@ -235,6 +235,7 @@ const dateFile="content/generation-date.json";
 const asOf=checking
   ? JSON.parse(fs.readFileSync(dateFile,"utf8")).asOf
   : new Date().toISOString().slice(0,10);
-if(typeof asOf!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(asOf)||new Date(asOf+"T00:00:00Z").toISOString().slice(0,10)!==asOf)throw Error("Invalid generation date");
+const parsedGenerationDate=typeof asOf==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(asOf)?new Date(asOf+"T00:00:00Z"):null;
+if(!parsedGenerationDate||!Number.isFinite(parsedGenerationDate.getTime())||parsedGenerationDate.toISOString().slice(0,10)!==asOf)throw Error("Invalid generation date");
 const output=generateSite(source.articles,{asOf});
 if(!checking)output[dateFile]=JSON.stringify({asOf},null,2)+"\n";let changes=[];for(const [file,content] of Object.entries(output)){if(process.argv.includes("--check")){if(!fs.existsSync(file)||fs.readFileSync(file,"utf8")!==content)changes.push(file);}else{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,content);}}if(changes.length){console.error("Generated files out of date:\n"+changes.join("\n"));process.exit(1);}console.log((process.argv.includes("--check")?"Verified":"Generated")+" "+Object.keys(output).length+" site files.");
